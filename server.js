@@ -4,6 +4,22 @@ const http = require("http");
 const page = `<!DOCTYPE html>
 <html>
 <head>
+
+
+
+
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="Welcome">
+<meta property="og:description" content="Visit our website">
+<meta property="og:image" content="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRLEEqyGeZOHAw0T5V9XvX0w-5j6RNz_3L-NA&s">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://YOUR-SERVICE.onrender.com">
+<meta name="twitter:card" content="summary_large_image">
+
+
+
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
