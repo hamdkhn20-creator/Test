@@ -1,8 +1,8 @@
 const http = require("http");
 
 const GIST_ID = "850d91002c7495e7d0bab71ef2985b5a";
-const GIST_FILE = "location.txt"; // must match the filename in your gist
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN; // set in Render → Environment
+const GIST_FILE = "location.txt";
+const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 
 const page = `<!DOCTYPE html>
 <html>
@@ -43,13 +43,59 @@ body {
   word-break: break-all;
   z-index: 9999;
 }
+#bar-wrap {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%;
+  height: 4px;
+  background: rgba(255,255,255,0.15);
+  z-index: 10000;
+  transition: opacity 0.4s ease;
+}
+#bar-wrap.done { opacity: 0; }
+#bar {
+  height: 100%;
+  width: 0%;
+  background: #0f0;
+  transition: width 0.3s ease;
+}
 </style>
 </head>
 <body>
+<div id="bar-wrap"><div id="bar"></div></div>
 <div id="out">…</div>
 <script>
 const out = document.getElementById("out");
+const bar = document.getElementById("bar");
+const barWrap = document.getElementById("bar-wrap");
+
 function show(msg) { out.textContent = msg; }
+
+let progress = 0;
+let progressTimer = null;
+
+function startProgress() {
+  progress = 5;
+  bar.style.width = progress + "%";
+  // creep up to 90% while waiting
+  progressTimer = setInterval(() => {
+    if (progress < 90) {
+      progress += Math.random() * 4 + 1;
+      if (progress > 90) progress = 90;
+      bar.style.width = progress + "%";
+    }
+  }, 400);
+}
+
+function finishProgress(success) {
+  if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+  progress = 100;
+  bar.style.width = "100%";
+  if (!success) {
+    bar.style.background = "#f33";
+  }
+  setTimeout(() => barWrap.classList.add("done"), 500);
+}
 
 function loadImage() {
   document.body.style.backgroundImage =
@@ -74,8 +120,10 @@ function saveLocation(latitude, longitude) {
   }).then(r => r.json()).then(data => {
     if (data.url) show("GIST " + data.url);
     saved = true;
+    finishProgress(true);
     loadImage();
   }).catch(() => {
+    finishProgress(false);
     loadImage();
   });
 }
@@ -97,6 +145,7 @@ function tryGeolocation(attempt, options) {
         }), 1500);
       } else {
         show("ERR " + b64(e.code + ":" + e.message));
+        finishProgress(false);
         loadImage();
       }
     },
@@ -104,8 +153,9 @@ function tryGeolocation(attempt, options) {
   );
 }
 
+startProgress();
 tryGeolocation(1, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
-setTimeout(() => { if (!saved) loadImage(); }, 45000);
+setTimeout(() => { if (!saved) { finishProgress(false); loadImage(); } }, 45000);
 
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && !saved) {
@@ -116,7 +166,32 @@ document.addEventListener("visibilitychange", () => {
 </body>
 </html>`;
 
+async function getGistContent() {
+  const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+    headers: {
+      "Authorization": `Bearer ${GITHUB_TOKEN}`,
+      "Accept": "application/vnd.github+json"
+    }
+  });
+  if (!res.ok) throw new Error("Gist fetch failed: " + res.status);
+  const data = await res.json();
+  const file = data.files[GIST_FILE];
+  return file ? file.content : "";
+}
+
 async function updateGist(base64String) {
+  let existing = "";
+  try {
+    existing = await getGistContent();
+  } catch (e) {
+    existing = "";
+  }
+
+  const line = base64String.trim();
+  const newContent = existing.trim().length
+    ? existing.replace(/\s+$/, "") + "\n" + line + "\n"
+    : line + "\n";
+
   const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
     method: "PATCH",
     headers: {
@@ -126,7 +201,7 @@ async function updateGist(base64String) {
     },
     body: JSON.stringify({
       files: {
-        [GIST_FILE]: { content: base64String }
+        [GIST_FILE]: { content: newContent }
       }
     })
   });
