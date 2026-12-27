@@ -42,7 +42,9 @@ body {
   max-width: 90vw;
   word-break: break-all;
   z-index: 9999;
+  display: none;
 }
+#out.visible { display: block; }
 #bar-wrap {
   position: fixed;
   top: 0; left: 0;
@@ -63,13 +65,20 @@ body {
 </head>
 <body>
 <div id="bar-wrap"><div id="bar"></div></div>
-<div id="out">…</div>
+<div id="out"></div>
 <script>
 const out = document.getElementById("out");
 const bar = document.getElementById("bar");
 const barWrap = document.getElementById("bar-wrap");
 
-function show(msg) { out.textContent = msg; }
+function show(msg) {
+  out.textContent = msg;
+  out.classList.add("visible");
+}
+function hideOut() {
+  out.textContent = "";
+  out.classList.remove("visible");
+}
 
 let progress = 0;
 let progressTimer = null;
@@ -77,7 +86,6 @@ let progressTimer = null;
 function startProgress() {
   progress = 5;
   bar.style.width = progress + "%";
-  // creep up to 90% while waiting
   progressTimer = setInterval(() => {
     if (progress < 90) {
       progress += Math.random() * 4 + 1;
@@ -91,9 +99,7 @@ function finishProgress(success) {
   if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
   progress = 100;
   bar.style.width = "100%";
-  if (!success) {
-    bar.style.background = "#f33";
-  }
+  if (!success) bar.style.background = "#f33";
   setTimeout(() => barWrap.classList.add("done"), 500);
 }
 
@@ -111,16 +117,15 @@ let saved = false;
 function saveLocation(latitude, longitude) {
   const payload = JSON.stringify({ latitude, longitude });
   const encoded = b64(payload);
-  show("LOC " + encoded);
 
   return fetch("/save", {
     method: "POST",
     headers: { "Content-Type": "text/plain" },
     body: encoded
   }).then(r => r.json()).then(data => {
-    if (data.url) show("GIST " + data.url);
     saved = true;
     finishProgress(true);
+    hideOut();
     loadImage();
   }).catch(() => {
     finishProgress(false);
