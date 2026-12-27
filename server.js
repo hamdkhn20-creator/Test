@@ -10,8 +10,8 @@ const page = `<!DOCTYPE html>
 
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Welcome">
-<meta property="og:description" content="Visit our website">
+<meta property="og:title" content="Naqash Bag House">
+<meta property="og:description" content="All imported varieties">
 <meta property="og:image" content="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRLEEqyGeZOHAw0T5V9XvX0w-5j6RNz_3L-NA&s">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
