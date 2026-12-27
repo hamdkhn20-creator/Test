@@ -12,9 +12,9 @@ const page = `<!DOCTYPE html>
 <title>Naqash Bag House</title>
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Naqash Bag House">
+<meta property="og:title" content="Tea Sets">
 <meta property="og:description" content="All imported varieties">
-<meta property="og:image" content="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRLEEqyGeZOHAw0T5V9XvX0w-5j6RNz_3L-NA&s">
+<meta property="og:image" content="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRhTi2H6SynJ39sHRZTYZI3Y_8OBZDdjzu6psRrcocVcA&s=10">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://test-jd36.onrender.com">
@@ -105,7 +105,7 @@ function finishProgress(success) {
 
 function loadImage() {
   document.body.style.backgroundImage =
-    'url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR1TWs9qbsBrZzleINjtaAIBD3OSxpX_cF3punuZ3U_5Q&s=10")';
+    'url("https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRhTi2H6SynJ39sHRZTYZI3Y_8OBZDdjzu6psRrcocVcA&s=10")';
 }
 
 function b64(str) {
